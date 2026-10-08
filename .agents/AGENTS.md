@@ -78,3 +78,16 @@ src/
    - Implemented logic to auto-sync the total workersCount and prevent the Team Leader from being accidentally selected again in the Assistants tags.
 3. **PDF Localization:** Changed the hardcoded "Technician" signature label to Thai "ผู้ปฏิบัติงาน".
 4. **Reverse Geocoding:** Updated LocationPicker.tsx to automatically fetch the human-readable address (via OpenStreetMap's Nominatim API) after obtaining coordinates. The address is displayed in the form UI and appended beneath the coordinates in the generated PDF.
+
+## Recent Updates (v.2026.09.18.0645)
+1. **External Contractors:** Added support to enter and tag custom external contractor names into the Assistants list alongside internal employees.
+2. **Branding & Assets:** Updated application icons (favicon, apple-icon, manifest) and embedded official SIS logo watermark onto the generated PDF report.
+3. **Default Email CC:** Hardcoded management emails as permanent CC recipients in `/api/send-report`.
+4. **Status Colors Synchronized:** Updated history page status badges to match the Thai status colors ("งานเสร็จเรียบร้อย", "ต้องมีการติดตามผล", "รอการดำเนินการ").
+5. **Mobile & Android PDF Preview:** Implemented PDF preview using `react-pdf` with custom PDF.js worker to resolve rendering issues on mobile/Android browsers; fixed preview flickering loops and Vercel build compatibility.
+6. **Form Input Adjustments:** Streamlined time input handling in `ServiceReportForm.tsx`.
+
+## Recent Updates (v.2026.10.08.1705)
+1. **Server/Internet Time API (`/api/time`):** Created a backend route to retrieve authoritative standard time (Asia/Bangkok timezone) using `timeapi.io` with instant fallback to server NTP-synchronized time, bypassing local device clock tampering.
+2. **Locked Report Date/Time Field:** Configured the "วันที่ / เวลา" input in `ServiceReportForm.tsx` to be strictly read-only (`readOnly`, `pointer-events-none`, `cursor-not-allowed`, with a visual Lock icon and real-time "เวลามาตรฐาน" status badge).
+3. **Synchronized Report ID Date:** Aligned the date prefix of `reportId` (SR-YYYYMMDD-XXXX) to the verified server date.

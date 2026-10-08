@@ -14,6 +14,7 @@ const PreviewModal = dynamic(() => import('./pdf/PreviewModal'), { ssr: false })
 import SearchableSelect from './ui/SearchableSelect';
 import { pdf } from '@react-pdf/renderer';
 import { ReportDocument } from './pdf/ReportDocument';
+import { Lock } from 'lucide-react';
 const generateReportId = () => {
   const date = new Date().toISOString().split('T')[0].replace(/-/g, '');
   const random = Math.floor(1000 + Math.random() * 9000);
@@ -38,7 +39,7 @@ export default function ServiceReportForm() {
   const { control, handleSubmit, setValue, register, watch } = useForm<ServiceReportFormValues>({
     defaultValues: {
       reportId: '',
-      dateTime: getLocalDatetime(),
+      dateTime: '',
       startTime: '',
       endTime: getEndTimeDefault(),
       workDuration: '',
@@ -62,10 +63,35 @@ export default function ServiceReportForm() {
   const [siteOptions, setSiteOptions] = useState<any[]>([]);
   const [isLoadingOptions, setIsLoadingOptions] = useState(true);
   const [previewData, setPreviewData] = useState<ServiceReportFormValues | null>(null);
+  const [isLoadingTime, setIsLoadingTime] = useState(true);
+  const [isServerTime, setIsServerTime] = useState(false);
 
   useEffect(() => {
+    // Initial fallback report ID
     setValue('reportId', generateReportId());
     
+    // Fetch trusted internet / server time
+    setIsLoadingTime(true);
+    fetch('/api/time')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success' && data.datetime) {
+          setValue('dateTime', data.datetime);
+          if (data.dateString) {
+            const random = Math.floor(1000 + Math.random() * 9000);
+            setValue('reportId', `SR-${data.dateString}-${random}`);
+          }
+          setIsServerTime(true);
+        } else {
+          setValue('dateTime', getLocalDatetime());
+        }
+      })
+      .catch(err => {
+        console.error("Failed to load server time:", err);
+        setValue('dateTime', getLocalDatetime());
+      })
+      .finally(() => setIsLoadingTime(false));
+
     // Fetch options from Google Sheets
     fetch('/api/options')
       .then(res => res.json())
@@ -278,8 +304,28 @@ export default function ServiceReportForm() {
             <p className="font-bold text-gray-900 text-base">{watch('reportId')}</p>
           </div>
           <div>
-            <label className="text-gray-500 text-xs block mb-1">วันที่ / เวลา</label>
-            <input type="datetime-local" {...register('dateTime')} className="w-full border border-gray-200 rounded-lg p-3 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-500" />
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-gray-500 text-xs font-medium">วันที่ / เวลา</label>
+              {isLoadingTime ? (
+                <span className="text-[10px] text-blue-600 animate-pulse font-normal">ดึงเวลามาตรฐาน...</span>
+              ) : isServerTime ? (
+                <span className="text-[10px] text-emerald-600 flex items-center gap-1 font-normal" title="ดึงเวลามาตรฐานจากเซิร์ฟเวอร์เรียบร้อย">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> เวลามาตรฐาน
+                </span>
+              ) : null}
+            </div>
+            <div className="relative cursor-not-allowed">
+              <input 
+                type="datetime-local" 
+                readOnly 
+                tabIndex={-1}
+                {...register('dateTime')} 
+                className="w-full border border-gray-200 rounded-lg p-3 bg-gray-100 text-gray-700 outline-none cursor-not-allowed select-none pointer-events-none font-medium pr-9" 
+              />
+              <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400">
+                <Lock className="w-4 h-4 text-gray-400" />
+              </div>
+            </div>
           </div>
         </div>
 

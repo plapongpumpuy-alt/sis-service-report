@@ -27,12 +27,25 @@ const getLocalDatetime = () => {
   return (new Date(now.getTime() - offset)).toISOString().slice(0, 16);
 };
 
-const getEndTimeDefault = () => {
+const calculateEndTimePlus15 = (timeStr?: string) => {
+  if (timeStr && timeStr.includes(':')) {
+    const [h, m] = timeStr.split(':').map(Number);
+    if (!isNaN(h) && !isNaN(m)) {
+      const totalMins = (h * 60 + m + 15) % (24 * 60);
+      const endHours = String(Math.floor(totalMins / 60)).padStart(2, '0');
+      const endMinutes = String(totalMins % 60).padStart(2, '0');
+      return `${endHours}:${endMinutes}`;
+    }
+  }
   const now = new Date();
-  const endDate = new Date(now.getTime() + 15 * 60000);
-  const endHours = String(endDate.getHours()).padStart(2, '0');
-  const endMinutes = String(endDate.getMinutes()).padStart(2, '0');
+  const totalMins = (now.getHours() * 60 + now.getMinutes() + 15) % (24 * 60);
+  const endHours = String(Math.floor(totalMins / 60)).padStart(2, '0');
+  const endMinutes = String(totalMins % 60).padStart(2, '0');
   return `${endHours}:${endMinutes}`;
+};
+
+const getEndTimeDefault = () => {
+  return calculateEndTimePlus15();
 };
 
 export default function ServiceReportForm() {
@@ -77,6 +90,9 @@ export default function ServiceReportForm() {
       .then(data => {
         if (data.status === 'success' && data.datetime) {
           setValue('dateTime', data.datetime);
+          if (data.timeString) {
+            setValue('endTime', calculateEndTimePlus15(data.timeString));
+          }
           if (data.dateString) {
             const random = Math.floor(1000 + Math.random() * 9000);
             setValue('reportId', `SR-${data.dateString}-${random}`);
@@ -335,8 +351,24 @@ export default function ServiceReportForm() {
             <input type="time" {...register('startTime')} className="w-full border border-gray-200 rounded-lg p-3 bg-gray-50 outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label className="text-gray-500 text-xs block mb-1">เวลาเลิกงาน</label>
-            <input type="time" readOnly {...register('endTime')} className="w-full border border-gray-200 rounded-lg p-3 bg-gray-100 text-gray-500 outline-none" />
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-gray-500 text-xs font-medium">เวลาเลิกงาน</label>
+              <span className="text-[10px] text-gray-400 flex items-center gap-1 font-normal" title="ล็อคอัตโนมัติ (+15 นาที)">
+                <Lock className="w-3 h-3 text-gray-400" /> ล็อค (+15 นาที)
+              </span>
+            </div>
+            <div className="relative cursor-not-allowed">
+              <input 
+                type="time" 
+                readOnly 
+                tabIndex={-1}
+                {...register('endTime')} 
+                className="w-full border border-gray-200 rounded-lg p-3 bg-gray-100 text-gray-700 outline-none cursor-not-allowed select-none pointer-events-none font-medium pr-9" 
+              />
+              <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-gray-400">
+                <Lock className="w-4 h-4 text-gray-400" />
+              </div>
+            </div>
           </div>
         </div>
         

@@ -91,3 +91,7 @@ src/
 1. **Server/Internet Time API (`/api/time`):** Created a backend route to retrieve authoritative standard time (Asia/Bangkok timezone) using `timeapi.io` with instant fallback to server NTP-synchronized time, bypassing local device clock tampering.
 2. **Locked Report Date/Time Field:** Configured the "วันที่ / เวลา" input in `ServiceReportForm.tsx` to be strictly read-only (`readOnly`, `pointer-events-none`, `cursor-not-allowed`, with a visual Lock icon and real-time "เวลามาตรฐาน" status badge).
 3. **Synchronized Report ID Date:** Aligned the date prefix of `reportId` (SR-YYYYMMDD-XXXX) to the verified server date.
+
+## Recent Updates (v.2026.11.16.0845)
+1. **Strictly Locked Finish Time (เวลาเลิกงาน):** Resolved an issue where HTML5 `<input type="time" readOnly>` still opened native clock pickers or allowed keyboard/touch edits on mobile and desktop browsers. Configured `pointer-events-none`, `tabIndex={-1}`, `select-none`, `cursor-not-allowed`, and a visual `Lock` icon to completely prevent tampering.
+2. **Server-Synchronized Auto +15 Minutes:** Enhanced `endTime` calculation to automatically sync with authoritative server time fetched from `/api/time` on form load, computing exact time +15 minutes without timezone discrepancies or relying on device clock settings.

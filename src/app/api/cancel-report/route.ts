@@ -51,37 +51,7 @@ export async function POST(req: Request) {
     const cancelledAt = clientCancelledAt || getBangkokTimestamp();
     const previousStatus = reportData?.jobStatus || '-';
 
-    // 1. Check whether deployed Google Apps Script supports cancel action
-    // Using GET first ensures we NEVER accidentally append a blank row to an un-updated doPost()
-    const pingRes = await fetch(`${GOOGLE_SCRIPT_URL}?action=ping_cancel`, {
-      method: 'GET',
-      headers: { 'Cache-Control': 'no-cache' },
-      cache: 'no-store',
-    });
-
-    const pingText = await pingRes.text();
-    let pingJson: any = null;
-    try {
-      pingJson = JSON.parse(pingText);
-    } catch {
-      throw new Error(
-        'Google Apps Script ตอบกลับไม่ใช่ JSON กรุณาตรวจสอบสิทธิ์ Web App (Who has access: Anyone)'
-      );
-    }
-
-    if (!pingJson?.cancelSupported) {
-      return NextResponse.json(
-        {
-          status: 'error',
-          code: 'NEED_GAS_UPDATE',
-          message:
-            'Google Apps Script ปลายทางยังไม่ได้อัปเดตฟังก์ชันยกเลิกรายงาน กรุณานำโค้ดจากไฟล์ google-apps-script/cancel-report.gs ไปเพิ่มใน Google Sheets > Extensions > Apps Script แล้วกด Deploy > Manage deployments > Edit > New version',
-        },
-        { status: 422 }
-      );
-    }
-
-    // 2. Execute cancellation in Google Sheets
+    // 1. Execute cancellation in Google Sheets via Google Apps Script POST
     const gasRes = await fetch(GOOGLE_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

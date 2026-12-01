@@ -1,6 +1,7 @@
 import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { ServiceReportFormValues } from '@/types/service-report';
+import { parseCancelMetadata, CANCELLED_STATUS } from '@/lib/cancelHelper';
 
 // Register Thai Font (Sarabun from Google Fonts) to prevent missing character boxes
 Font.register({
@@ -165,7 +166,57 @@ const styles = StyleSheet.create({
   },
   signatureText: {
     fontSize: 9,
-  }
+  },
+  cancelledStampContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cancelledStampBox: {
+    borderWidth: 4,
+    borderColor: '#dc2626',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    transform: 'rotate(-26deg)',
+    opacity: 0.22,
+  },
+  cancelledStampTitle: {
+    fontSize: 42,
+    fontWeight: 'bold',
+    color: '#dc2626',
+    letterSpacing: 4,
+  },
+  cancelledStampSub: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#dc2626',
+    marginTop: 2,
+  },
+  cancelBox: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1.5,
+    borderColor: '#ef4444',
+    borderRadius: 4,
+    padding: 8,
+    marginBottom: 10,
+  },
+  cancelBoxHeader: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#b91c1c',
+    marginBottom: 4,
+  },
+  cancelBoxRow: {
+    fontSize: 10,
+    color: '#7f1d1d',
+    marginBottom: 2,
+  },
 });
 
 interface Props {
@@ -187,13 +238,17 @@ const formatTime = (timeStr: string) => {
 };
 
 export const ReportDocument = ({ data }: Props) => {
+  const cancelMeta = parseCancelMetadata(data);
+  const displayStatus = cancelMeta.isCancelled ? CANCELLED_STATUS : (data.jobStatus || '');
+
   const getStatusColors = (status: string) => {
+    if (status === CANCELLED_STATUS) return { bg: '#fef2f2', border: '#ef4444', title: '#991b1b', value: '#b91c1c' };
     if (status === 'งานเสร็จเรียบร้อย') return { bg: '#dcfce7', border: '#bbf7d0', title: '#166534', value: '#14532d' };
     if (status === 'รอการดำเนินการ') return { bg: '#fef3c7', border: '#fde68a', title: '#92400e', value: '#78350f' };
     if (status === 'ต้องมีการติดตามผล') return { bg: '#fee2e2', border: '#fecaca', title: '#991b1b', value: '#7f1d1d' };
     return { bg: '#f3f4f6', border: '#e5e7eb', title: '#4b5563', value: '#1f2937' };
   };
-  const colors = getStatusColors(data.jobStatus || '');
+  const colors = getStatusColors(displayStatus);
 
   return (
   <Document>
@@ -210,11 +265,26 @@ export const ReportDocument = ({ data }: Props) => {
           <Image src="/company-header.png" style={styles.companyHeaderImage} />
         </View>
         <View style={styles.headerRight}>
-          <Text style={styles.reportTitle}>SERVICE REPORT</Text>
+          <Text style={[styles.reportTitle, cancelMeta.isCancelled ? { color: '#dc2626' } : {}]}>
+            {cancelMeta.isCancelled ? 'SERVICE REPORT (CANCELLED)' : 'SERVICE REPORT'}
+          </Text>
           <Text>ID: {data.reportId || 'N/A'}</Text>
           <Text>Date: {data.dateTime ? (data.dateTime.includes('T') ? new Date(data.dateTime).toLocaleDateString('th-TH') : data.dateTime) : 'N/A'}</Text>
         </View>
       </View>
+
+      {/* Cancellation Details Banner (if cancelled) */}
+      {cancelMeta.isCancelled && (
+        <View style={styles.cancelBox}>
+          <Text style={styles.cancelBoxHeader}>ใบรายงานนี้ถูกยกเลิกแล้ว (CANCELLED REPORT)</Text>
+          <Text style={styles.cancelBoxRow}>ผู้ดำเนินการยกเลิก: {cancelMeta.cancelledBy || '-'}</Text>
+          <Text style={styles.cancelBoxRow}>วันเวลาที่ยกเลิก: {cancelMeta.cancelledAt || '-'}</Text>
+          {cancelMeta.previousStatus ? (
+            <Text style={styles.cancelBoxRow}>สถานะเดิมก่อนยกเลิก: {cancelMeta.previousStatus}</Text>
+          ) : null}
+          <Text style={styles.cancelBoxRow}>เหตุผลการยกเลิก: {cancelMeta.cancelReason || '-'}</Text>
+        </View>
+      )}
 
       {/* 2. Customer & Site Info Grid */}
       <View style={styles.grid}>
@@ -248,7 +318,7 @@ export const ReportDocument = ({ data }: Props) => {
       {/* 3. Work Description */}
       <Text style={styles.sectionTitle}>Work Description / Action Details</Text>
       <View style={styles.description}>
-        <Text>{data.actionDetails || 'No details provided.'}</Text>
+        <Text>{cancelMeta.cleanActionDetails || 'No details provided.'}</Text>
       </View>
 
       {/* 3.1 Work Summary (Status & Time) */}
@@ -277,7 +347,7 @@ export const ReportDocument = ({ data }: Props) => {
         </View>
         <View style={{ flex: 1, alignItems: 'center', borderLeftWidth: 1, borderLeftColor: colors.border }}>
           <Text style={{ fontSize: 9, fontWeight: 'bold', marginBottom: 2, color: colors.title }}>JOB STATUS</Text>
-          <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.value }}>{data.jobStatus || '-'}</Text>
+          <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.value }}>{displayStatus || '-'}</Text>
         </View>
       </View>
 
@@ -318,6 +388,16 @@ export const ReportDocument = ({ data }: Props) => {
           <Text style={styles.signatureText}>Date: {new Date().toLocaleDateString('th-TH')}</Text>
         </View>
       </View>
+
+      {/* Diagonal CANCELLED Stamp Overlay on all pages */}
+      {cancelMeta.isCancelled && (
+        <View style={styles.cancelledStampContainer} fixed>
+          <View style={styles.cancelledStampBox}>
+            <Text style={styles.cancelledStampTitle}>CANCELLED</Text>
+            <Text style={styles.cancelledStampSub}>ยกเลิกใบรายงาน</Text>
+          </View>
+        </View>
+      )}
 
     </Page>
   </Document>

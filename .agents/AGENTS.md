@@ -4,7 +4,7 @@
 This project is a mobile-first "Field Service Report Web App" built for internal technicians to report on-site jobs efficiently with minimal typing.
 
 ## Tech Stack
-- **Frontend Framework:** Next.js 14.2 (App Router)
+- **Frontend Framework:** Next.js 16.3 (App Router)
 - **Language:** TypeScript
 - **Styling:** Tailwind CSS
 - **Icons:** lucide-react
@@ -14,20 +14,40 @@ This project is a mobile-first "Field Service Report Web App" built for internal
 
 ## Key File Structures
 ```text
+google-apps-script/
+└── cancel-report.gs             # ฟังก์ชันส่วนเสริม Google Apps Script สำหรับยกเลิกรายงาน
 src/
 ├── app/
-│   ├── api/submit/route.ts      # API Route รับข้อมูลจากหน้าฟอร์ม ส่งต่อไปยัง Google Apps Script
+│   ├── api/
+│   │   ├── cancel-report/route.ts # API ยกเลิกใบรายงาน อัปเดต Google Sheets และส่งอีเมลแจ้งผู้บริหาร
+│   │   ├── history/route.ts       # API ดึงประวัติใบรายงานทั้งหมด
+│   │   ├── image-proxy/route.ts   # Proxy ดึงรูปภาพ Google Drive แก้ CORS สำหรับสร้าง PDF
+│   │   ├── options/route.ts       # API ดึงรายชื่อพนักงานและลูกค้า
+│   │   ├── send-report/route.ts   # API ส่ง PDF รายงานทางอีเมล
+│   │   ├── submit/route.ts        # API รับข้อมูลจากหน้าฟอร์มส่งต่อไปยัง Google Apps Script
+│   │   └── time/route.ts          # API ดึงเวลามาตรฐานเซิร์ฟเวอร์/อินเทอร์เน็ต (Asia/Bangkok)
+│   ├── cancel/page.tsx          # หน้าเมนูยกเลิกรายงาน (ค้นหา ตรวจสอบ และดูประวัติใบที่ยกเลิกแล้ว)
+│   ├── history/page.tsx         # หน้าประวัติการทำงานพร้อมตัวกรองและปุ่มยกเลิกใบงาน
 │   ├── globals.css              # Global styles (Tailwind imports)
 │   ├── layout.tsx               # Root Layout
 │   └── page.tsx                 # หน้าหลักของแอป
 ├── components/
+│   ├── CancelReportModal.tsx    # หน้าต่างยืนยันการยกเลิกใบรายงาน (บังคับเลือกผู้ยกเลิกและเหตุผล)
+│   ├── HeaderNav.tsx            # แถบเมนูนำทางด้านบน (สร้างรายงาน / ประวัติ / ยกเลิกรายงาน)
 │   ├── ServiceReportForm.tsx    # ตัวฟอร์มหลัก (State Management ควบคุมด้วย React Hook Form)
+│   ├── pdf/
+│   │   ├── PreviewModal.tsx     # หน้าต่างพรีวิว PDF ส่งอีเมล และปุ่มยกเลิกรายงาน
+│   │   └── ReportDocument.tsx   # โครงสร้างเอกสาร PDF พร้อมตราประทับ CANCELLED อัตโนมัติเมื่อถูกยกเลิก
 │   └── ui/                      
 │       ├── LocationPicker.tsx   # คอมโพเนนต์ดึงพิกัด GPS (Geolocation API)
 │       ├── Stepper.tsx          # ปุ่มปรับจำนวนช่าง 
 │       ├── SpeechTextArea.tsx   # กล่องข้อความสั่งงานด้วยเสียง (Web Speech API)
 │       ├── PhotoCapture.tsx     # ระบบถ่ายรูปและแปลงเป็น Base64 Data URL
 │       └── SignaturePad.tsx     # กระดานรับลายเซ็น (react-signature-canvas)
+├── lib/
+│   ├── cancelHelper.ts          # ตัวช่วยตรวจสอบสถานะยกเลิกและแยกข้อมูลผู้ยกเลิก/เหตุผล
+│   ├── config.ts                # รวมศูนย์ตั้งค่า GOOGLE_SCRIPT_URL และอีเมลผู้บริหาร
+│   └── pdfHelper.ts             # ตัวช่วยสร้างไฟล์ PDF
 ├── types/
 │   └── service-report.ts        # TypeScript interfaces สำหรับโครงสร้างข้อมูล
 ```
@@ -95,3 +115,10 @@ src/
 ## Recent Updates (v.2026.11.16.0845)
 1. **Strictly Locked Finish Time (เวลาเลิกงาน):** Resolved an issue where HTML5 `<input type="time" readOnly>` still opened native clock pickers or allowed keyboard/touch edits on mobile and desktop browsers. Configured `pointer-events-none`, `tabIndex={-1}`, `select-none`, `cursor-not-allowed`, and a visual `Lock` icon to completely prevent tampering.
 2. **Server-Synchronized Auto +15 Minutes:** Enhanced `endTime` calculation to automatically sync with authoritative server time fetched from `/api/time` on form load, computing exact time +15 minutes without timezone discrepancies or relying on device clock settings.
+
+## Recent Updates (v.2026.12.01.1238)
+1. **Cancel Report Menu & Workflow (`/cancel` & `CancelReportModal.tsx`):** Added a dedicated "ยกเลิกรายงาน" top navigation menu item (`/cancel`) as well as quick cancel buttons inside the History page (`/history`) and `PreviewModal`.
+2. **Soft-Cancel Audit Trail:** Cancelling a report requires selecting the canceller's name (`cancelledBy`) and providing a cancellation reason (`cancelReason`), preserving the record in Google Sheets with status `"ยกเลิกรายงาน"`, highlighting the row in light red, and recording cancellation metadata (`Cancelled By`, `Cancel Reason`, `Cancelled At`, `Previous Status`).
+3. **Safe GAS Capability Check (`ping_cancel`):** `/api/cancel-report` verifies `GET ?action=ping_cancel` before sending `POST { action: 'cancel' }` so an un-updated Google Apps Script deployment can never accidentally append a blank row; includes ready-to-paste `google-apps-script/cancel-report.gs`.
+4. **PDF Cancelled Stamp & Email Alert:** `ReportDocument.tsx` automatically renders a diagonal red `CANCELLED / ยกเลิกใบรายงาน` watermark stamp and a Cancellation Details box on cancelled reports, and `/api/cancel-report` dispatches a cancellation notification email (with the stamped PDF attached) to management and team members.
+5. **Centralized Config (`src/lib/config.ts`):** Unified `GOOGLE_SCRIPT_URL` and default management recipient emails into a single configuration module.

@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
+import { GOOGLE_SCRIPT_URL } from '@/lib/config';
 
 export const revalidate = 0; // Disable caching
 
 export async function GET() {
   try {
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwFPV3I-z4zGlJrl2bFoKAFSSWLaK4a2GhADC05GY_vA7kscQb2Sy5v1Z6-lFXNS1mY/exec';
-    
     const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=history`, {
       method: 'GET',
       headers: {

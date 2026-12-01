@@ -40,4 +40,10 @@ export interface ServiceReportFormValues {
   sendToCustomer?: boolean;
   toEmail?: string;
   ccEmails?: string;
+
+  // 7. Cancellation Metadata
+  cancelledBy?: string;
+  cancelReason?: string;
+  cancelledAt?: string;
+  previousStatus?: string;
 }

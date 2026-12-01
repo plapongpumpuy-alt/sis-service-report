@@ -7,7 +7,8 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import { ReportDocument } from './ReportDocument';
 import { ServiceReportFormValues } from '@/types/service-report';
-import { X, Download, FileText, Mail, Send } from 'lucide-react';
+import { isReportCancelled } from '@/lib/cancelHelper';
+import { X, Download, FileText, Mail, Send, Ban } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 // Set up PDF.js worker
@@ -17,9 +18,10 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   data: ServiceReportFormValues;
+  onRequestCancel?: (report: ServiceReportFormValues) => void;
 }
 
-export default function PreviewModal({ isOpen, onClose, data }: Props) {
+export default function PreviewModal({ isOpen, onClose, data, onRequestCancel }: Props) {
   const [isMounted, setIsMounted] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [emailTo, setEmailTo] = useState(data.toEmail || '');
@@ -94,15 +96,30 @@ export default function PreviewModal({ isOpen, onClose, data }: Props) {
       <div className="bg-white w-full max-w-5xl h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b">
+        <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b">
           <div className="flex items-center gap-2 text-blue-700">
             <FileText className="w-5 h-5" />
-            <h3 className="font-bold text-lg">Preview Report</h3>
+            <h3 className="font-bold text-base sm:text-lg">Preview Report</h3>
+            {isReportCancelled(data) && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-600 text-white">
+                ยกเลิกรายงานแล้ว
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {onRequestCancel && !isReportCancelled(data) && (
+              <button
+                type="button"
+                onClick={() => onRequestCancel(data)}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white transition-colors"
+              >
+                <Ban className="w-4 h-4" />
+                ยกเลิกใบงาน
+              </button>
+            )}
             <button
               onClick={() => setShowEmailForm(!showEmailForm)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${showEmailForm ? 'bg-gray-200 text-gray-700' : 'bg-green-600 text-white hover:bg-green-700'}`}
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${showEmailForm ? 'bg-gray-200 text-gray-700' : 'bg-green-600 text-white hover:bg-green-700'}`}
             >
               <Mail className="w-4 h-4" />
               {showEmailForm ? 'ซ่อนการส่งอีเมล' : 'ส่งอีเมล'}
@@ -110,7 +127,7 @@ export default function PreviewModal({ isOpen, onClose, data }: Props) {
             <PDFDownloadLink 
               document={doc} 
               fileName={fileName}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-1.5 bg-blue-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-blue-700 transition-colors"
             >
               {({ loading }) => loading ? 'Generating...' : (
                 <>

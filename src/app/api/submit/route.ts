@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
+import { GOOGLE_SCRIPT_URL } from '@/lib/config';
 
 export async function POST(request: Request) {
   try {
     const data = await request.json();
-
-    // URL ของ Google Apps Script ที่ผู้ใช้ได้มา
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwFPV3I-z4zGlJrl2bFoKAFSSWLaK4a2GhADC05GY_vA7kscQb2Sy5v1Z6-lFXNS1mY/exec';
 
     const response = await fetch(GOOGLE_SCRIPT_URL, {
       method: 'POST',

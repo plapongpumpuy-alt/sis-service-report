@@ -3,19 +3,20 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { FilePlus2, History, Ban } from 'lucide-react';
+import { FilePlus2, History, BarChart3, Ban } from 'lucide-react';
 
 export default function HeaderNav() {
   const pathname = usePathname();
 
   const navItems = [
     { href: '/', label: 'สร้างรายงาน', icon: FilePlus2 },
+    { href: '/summary', label: 'สรุปผลงาน', icon: BarChart3 },
     { href: '/history', label: 'ประวัติ', icon: History },
     { href: '/cancel', label: 'ยกเลิกรายงาน', icon: Ban },
   ];
 
   return (
-    <nav className="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm font-semibold">
+    <nav className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold overflow-x-auto max-w-full py-0.5">
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive = pathname === item.href;

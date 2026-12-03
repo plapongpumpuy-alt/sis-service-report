@@ -28,13 +28,15 @@ src/
 │   │   └── time/route.ts          # API ดึงเวลามาตรฐานเซิร์ฟเวอร์/อินเทอร์เน็ต (Asia/Bangkok)
 │   ├── cancel/page.tsx          # หน้าเมนูยกเลิกรายงาน (ค้นหา ตรวจสอบ และดูประวัติใบที่ยกเลิกแล้ว)
 │   ├── history/page.tsx         # หน้าประวัติการทำงานพร้อมตัวกรองและปุ่มยกเลิกใบงาน
+│   ├── summary/page.tsx         # หน้าสรุปผลงานรายบุคคล (KPIs, กราฟเปรียบเทียบ, ตัวกรองเวลา, Export CSV)
 │   ├── globals.css              # Global styles (Tailwind imports)
 │   ├── layout.tsx               # Root Layout
 │   └── page.tsx                 # หน้าหลักของแอป
 ├── components/
 │   ├── CancelReportModal.tsx    # หน้าต่างยืนยันการยกเลิกใบรายงาน (บังคับเลือกผู้ยกเลิกและเหตุผล)
-│   ├── HeaderNav.tsx            # แถบเมนูนำทางด้านบน (สร้างรายงาน / ประวัติ / ยกเลิกรายงาน)
+│   ├── HeaderNav.tsx            # แถบเมนูนำทางด้านบน (สร้างรายงาน / สรุปผลงาน / ประวัติ / ยกเลิกรายงาน)
 │   ├── ServiceReportForm.tsx    # ตัวฟอร์มหลัก (State Management ควบคุมด้วย React Hook Form)
+│   ├── StaffDetailModal.tsx     # หน้าต่างเจาะลึกรายการใบงานรายบุคคล แยกบทบาทและเปิดดู PDF/Export CSV ได้
 │   ├── pdf/
 │   │   ├── PreviewModal.tsx     # หน้าต่างพรีวิว PDF ส่งอีเมล และปุ่มยกเลิกรายงาน
 │   │   └── ReportDocument.tsx   # โครงสร้างเอกสาร PDF พร้อมตราประทับ CANCELLED อัตโนมัติเมื่อถูกยกเลิก
@@ -47,7 +49,8 @@ src/
 ├── lib/
 │   ├── cancelHelper.ts          # ตัวช่วยตรวจสอบสถานะยกเลิกและแยกข้อมูลผู้ยกเลิก/เหตุผล
 │   ├── config.ts                # รวมศูนย์ตั้งค่า GOOGLE_SCRIPT_URL และอีเมลผู้บริหาร
-│   └── pdfHelper.ts             # ตัวช่วยสร้างไฟล์ PDF
+│   ├── pdfHelper.ts             # ตัวช่วยสร้างไฟล์ PDF
+│   └── summaryHelper.ts         # ตัวช่วยคำนวณสถิติผลงานรายบุคคล กรองช่วงเวลา และส่งออกไฟล์ CSV (UTF-8 BOM)
 ├── types/
 │   └── service-report.ts        # TypeScript interfaces สำหรับโครงสร้างข้อมูล
 ```
@@ -122,3 +125,9 @@ src/
 3. **Safe GAS Capability Check (`ping_cancel`):** `/api/cancel-report` verifies `GET ?action=ping_cancel` before sending `POST { action: 'cancel' }` so an un-updated Google Apps Script deployment can never accidentally append a blank row; includes ready-to-paste `google-apps-script/cancel-report.gs`.
 4. **PDF Cancelled Stamp & Email Alert:** `ReportDocument.tsx` automatically renders a diagonal red `CANCELLED / ยกเลิกใบรายงาน` watermark stamp and a Cancellation Details box on cancelled reports, and `/api/cancel-report` dispatches a cancellation notification email (with the stamped PDF attached) to management and team members.
 5. **Centralized Config (`src/lib/config.ts`):** Unified `GOOGLE_SCRIPT_URL` and default management recipient emails into a single configuration module.
+
+## Recent Updates (v.2026.12.03.0837)
+1. **Staff Performance Summary Menu (`/summary`):** Added a dedicated "สรุปผลงาน" menu item in `HeaderNav.tsx` and built `src/app/summary/page.tsx` fetching `/api/history` and `/api/options` in parallel.
+2. **Comprehensive Per-Staff Aggregation (`src/lib/summaryHelper.ts`):** Computes total active jobs, role split (`หัวหน้างาน` from `leaderName || staffNames[0]` vs `ผู้ช่วย` from remaining `staffNames`), total & average work duration, unique customer sites visited, status counts, and `Job Type` distribution while automatically excluding cancelled reports (`isReportCancelled`) from active metrics.
+3. **Flexible Period Filtering & Drill-Down (`StaffDetailModal.tsx`):** Supports filtering by All Time, Month, Year, or Custom Date Range, toggling 0-job internal staff visibility, inspecting individual job lists per technician by role, and opening PDF previews (`PreviewModal`) directly.
+4. **Excel-Ready CSV Export:** Added UTF-8 BOM (`\uFEFF`) CSV exporters for both per-person summary tables (`exportStaffSummaryCsv`) and detailed job logs (`exportDetailedStaffJobsCsv`).

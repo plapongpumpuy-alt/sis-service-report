@@ -10,6 +10,7 @@ export interface LocationData {
 
 export interface ServiceReportFormValues {
   // 1. Header & Metadata
+  company?: string;
   reportId: string;
   dateTime: string; 
   startTime: string;

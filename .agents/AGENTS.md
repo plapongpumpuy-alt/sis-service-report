@@ -131,3 +131,8 @@ src/
 2. **Comprehensive Per-Staff Aggregation (`src/lib/summaryHelper.ts`):** Computes total active jobs, role split (`หัวหน้างาน` from `leaderName || staffNames[0]` vs `ผู้ช่วย` from remaining `staffNames`), total & average work duration, unique customer sites visited, status counts, and `Job Type` distribution while automatically excluding cancelled reports (`isReportCancelled`) from active metrics.
 3. **Flexible Period Filtering & Drill-Down (`StaffDetailModal.tsx`):** Supports filtering by All Time, Month, Year, or Custom Date Range, toggling 0-job internal staff visibility, inspecting individual job lists per technician by role, and opening PDF previews (`PreviewModal`) directly.
 4. **Excel-Ready CSV Export:** Added UTF-8 BOM (`\uFEFF`) CSV exporters for both per-person summary tables (`exportStaffSummaryCsv`) and detailed job logs (`exportDetailedStaffJobsCsv`).
+
+
+## Recent Updates (v.2026.12.10.1200)
+1. **Multi-Company Selection:** Added a company selector (`company` field in `ServiceReportFormValues` and `COMPANY_OPTIONS` in `src/lib/config.ts`) at the top of Section 1 in `ServiceReportForm.tsx`, allowing technicians to choose between **SIS Integration Co., Ltd.** (`/company-header.png`) and **SIS Growth Co., Ltd.** (`/company-header-growth.jpg`).
+2. **Dynamic PDF Letterhead (`ReportDocument.tsx`):** Updated the PDF document header to dynamically render the selected company's letterhead image and width via `getCompanyOption(data.company)`, defaulting safely to SIS Integration for older records.

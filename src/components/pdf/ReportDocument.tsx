@@ -2,6 +2,7 @@ import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { ServiceReportFormValues } from '@/types/service-report';
 import { parseCancelMetadata, CANCELLED_STATUS } from '@/lib/cancelHelper';
+import { getCompanyOption } from '@/lib/config';
 
 // Register Thai Font (Sarabun from Google Fonts) to prevent missing character boxes
 Font.register({
@@ -240,6 +241,7 @@ const formatTime = (timeStr: string) => {
 export const ReportDocument = ({ data }: Props) => {
   const cancelMeta = parseCancelMetadata(data);
   const displayStatus = cancelMeta.isCancelled ? CANCELLED_STATUS : (data.jobStatus || '');
+  const company = getCompanyOption(data.company);
 
   const getStatusColors = (status: string) => {
     if (status === CANCELLED_STATUS) return { bg: '#fef2f2', border: '#ef4444', title: '#991b1b', value: '#b91c1c' };
@@ -262,7 +264,10 @@ export const ReportDocument = ({ data }: Props) => {
       {/* 1. Document Header */}
       <View style={styles.headerContainer}>
         <View style={styles.headerLeft}>
-          <Image src="/company-header.png" style={styles.companyHeaderImage} />
+          <Image
+            src={company.headerImage}
+            style={[styles.companyHeaderImage, { width: company.headerWidth }]}
+          />
         </View>
         <View style={styles.headerRight}>
           <Text style={[styles.reportTitle, cancelMeta.isCancelled ? { color: '#dc2626' } : {}]}>

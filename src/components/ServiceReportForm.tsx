@@ -14,7 +14,8 @@ const PreviewModal = dynamic(() => import('./pdf/PreviewModal'), { ssr: false })
 import SearchableSelect from './ui/SearchableSelect';
 import { pdf } from '@react-pdf/renderer';
 import { ReportDocument } from './pdf/ReportDocument';
-import { Lock } from 'lucide-react';
+import { Lock, Building2, CheckCircle2 } from 'lucide-react';
+import { COMPANY_OPTIONS, DEFAULT_COMPANY_ID } from '@/lib/config';
 const generateReportId = () => {
   const date = new Date().toISOString().split('T')[0].replace(/-/g, '');
   const random = Math.floor(1000 + Math.random() * 9000);
@@ -51,6 +52,7 @@ const getEndTimeDefault = () => {
 export default function ServiceReportForm() {
   const { control, handleSubmit, setValue, register, watch } = useForm<ServiceReportFormValues>({
     defaultValues: {
+      company: DEFAULT_COMPANY_ID,
       reportId: '',
       dateTime: '',
       startTime: '',
@@ -312,6 +314,61 @@ export default function ServiceReportForm() {
         <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
           <div className="bg-blue-100 text-blue-600 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">1</div>
           <h2 className="font-bold text-lg text-gray-800">ข้อมูลทั่วไป</h2>
+        </div>
+
+        {/* Company Selector */}
+        <div>
+          <label className="text-gray-500 text-xs font-medium flex items-center gap-1.5 mb-2">
+            <Building2 className="w-3.5 h-3.5 text-gray-400" />
+            เลือกบริษัทผู้ออกรายงาน (หัวกระดาษ PDF)
+          </label>
+          <Controller
+            name="company"
+            control={control}
+            render={({ field }) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {COMPANY_OPTIONS.map((comp) => {
+                  const isSelected = (field.value || DEFAULT_COMPANY_ID) === comp.id;
+                  const isGrowth = comp.id === 'sis-growth';
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      onClick={() => field.onChange(comp.id)}
+                      className={`relative text-left p-3.5 rounded-xl border-2 transition-all flex flex-col gap-2 ${
+                        isSelected
+                          ? isGrowth
+                            ? 'border-emerald-500 bg-emerald-50/40 shadow-sm'
+                            : 'border-blue-500 bg-blue-50/40 shadow-sm'
+                          : 'border-gray-200 bg-white hover:border-gray-300'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className={`font-bold text-sm ${isSelected ? (isGrowth ? 'text-emerald-800' : 'text-blue-800') : 'text-gray-800'}`}>
+                            {comp.shortName}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-0.5 leading-snug">
+                            {comp.nameTh}
+                          </p>
+                        </div>
+                        {isSelected && (
+                          <CheckCircle2 className={`w-5 h-5 shrink-0 ${isGrowth ? 'text-emerald-600' : 'text-blue-600'}`} />
+                        )}
+                      </div>
+                      <div className="bg-white rounded-lg border border-gray-100 p-1.5 flex items-center justify-center h-12 overflow-hidden">
+                        <img
+                          src={comp.headerImage}
+                          alt={comp.shortName}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          />
         </div>
         
         <div className="grid grid-cols-2 gap-4 text-sm">

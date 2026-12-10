@@ -1,7 +1,17 @@
 // ==========================================
-// การตั้งค่า Folder ID สำหรับเก็บรูปภาพและลายเซ็น
+// การตั้งค่า Folder ID และชื่อชีตตามบริษัท
 // ==========================================
 var FOLDER_ID = '1Wd-kDlN8t_cEdhy3Wp8Dg3-Wbbs_64Ld'; 
+var SHEET_SIS_INTEGRATION = 'Reports';
+var SHEET_SIS_GROWTH = 'SIS Growth';
+
+function getTargetSheetName(company) {
+  var c = String(company || '').trim().toLowerCase();
+  if (c === 'sis-growth' || c.indexOf('growth') !== -1 || c.indexOf('โกรท') !== -1) {
+    return SHEET_SIS_GROWTH;
+  }
+  return SHEET_SIS_INTEGRATION;
+}
 
 // ==========================================
 // 1. doGet - จัดการดึงข้อมูล (Ping, Options และ History)
@@ -19,53 +29,69 @@ function doGet(e) {
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   
-  // 1.2 ดึงประวัติใบรายงานทั้งหมด
+  // 1.2 ดึงประวัติใบรายงานทั้งหมด (รวมทั้งชีต Reports และ SIS Growth)
   if (action === 'history') {
-    var sheet = ss.getSheetByName('Reports');
-    if (!sheet) {
-       return ContentService.createTextOutput(JSON.stringify({ status: 'success', data: [] })).setMimeType(ContentService.MimeType.JSON);
-    }
-    
-    var data = sheet.getDataRange().getValues();
+    var sheetConfigs = [
+      { name: SHEET_SIS_INTEGRATION, companyId: 'sis-integration' },
+      { name: SHEET_SIS_GROWTH, companyId: 'sis-growth' }
+    ];
     var history = [];
-    
-    // วนลูปย้อนกลับ (จากล่างขึ้นบน เพื่อให้ล่าสุดขึ้นก่อน) เริ่มที่ data.length - 1 ไปจนถึง 1 (ข้าม Header แถว 0)
-    for (var i = data.length - 1; i >= 1; i--) {
-      var row = data[i];
-      if (!row[1]) continue; // ถ้า Report ID (Col B) ว่าง ให้ข้าม
-      
-      var locObj = { 
-        latitude: row[7] ? parseFloat(row[7]) : null,   // Col H
-        longitude: row[8] ? parseFloat(row[8]) : null   // Col I
-      };
-      
-      var staffArr = (row[12] || "").toString().split(",").map(function(s){ return s.trim(); }).filter(function(s){ return s; }); // Col M
-      var photosArr = (row[14] || "").toString().split(",").map(function(s){ return s.trim(); }).filter(function(s){ return s; }); // Col O
-      
-      history.push({
-        reportId: row[1],                  // Col B
-        dateTime: row[2],                  // Col C
-        startTime: row[3],                 // Col D
-        endTime: row[4],                   // Col E
-        workDuration: row[5],              // Col F
-        siteName: row[6],                  // Col G
-        location: locObj,                  // Col H, I
-        jobType: row[9],                   // Col J
-        jobStatus: row[10],                // Col K
-        workersCount: row[11],             // Col L
-        staffNames: staffArr,              // Col M
-        actionDetails: row[13],            // Col N
-        photos: photosArr,                 // Col O
-        technicianSignature: row[15],      // Col P
-        customerName: row[16],             // Col Q
-        customerSignature: row[17],        // Col R
-        cancelledBy: row[18] || "",        // Col S: ผู้ยกเลิก
-        cancelReason: row[19] || "",       // Col T: เหตุผลการยกเลิก
-        cancelledAt: row[20] || "",        // Col U: วันเวลาที่ยกเลิก
-        previousStatus: row[21] || ""      // Col V: สถานะก่อนยกเลิก
-      });
+
+    for (var s = 0; s < sheetConfigs.length; s++) {
+      var cfg = sheetConfigs[s];
+      var sheet = ss.getSheetByName(cfg.name);
+      if (!sheet) continue;
+
+      var data = sheet.getDataRange().getValues();
+      // วนลูปย้อนกลับ (จากล่างขึ้นบน) เริ่มที่ data.length - 1 ไปจนถึง 1 (ข้าม Header แถว 0)
+      for (var i = data.length - 1; i >= 1; i--) {
+        var row = data[i];
+        if (!row[1]) continue; // ถ้า Report ID (Col B) ว่าง ให้ข้าม
+
+        var locObj = {
+          latitude: row[7] ? parseFloat(row[7]) : null,   // Col H
+          longitude: row[8] ? parseFloat(row[8]) : null   // Col I
+        };
+
+        var staffArr = (row[12] || "").toString().split(",").map(function(x){ return x.trim(); }).filter(function(x){ return x; }); // Col M
+        var photosArr = (row[14] || "").toString().split(",").map(function(x){ return x.trim(); }).filter(function(x){ return x; }); // Col O
+        var ts = row[0] ? new Date(row[0]).getTime() : 0;
+
+        history.push({
+          _ts: isNaN(ts) ? 0 : ts,
+          company: cfg.companyId,
+          reportId: row[1],                  // Col B
+          dateTime: row[2],                  // Col C
+          startTime: row[3],                 // Col D
+          endTime: row[4],                   // Col E
+          workDuration: row[5],              // Col F
+          siteName: row[6],                  // Col G
+          location: locObj,                  // Col H, I
+          jobType: row[9],                   // Col J
+          jobStatus: row[10],                // Col K
+          workersCount: row[11],             // Col L
+          staffNames: staffArr,              // Col M
+          actionDetails: row[13],            // Col N
+          photos: photosArr,                 // Col O
+          technicianSignature: row[15],      // Col P
+          customerName: row[16],             // Col Q
+          customerSignature: row[17],        // Col R
+          cancelledBy: row[18] || "",        // Col S: ผู้ยกเลิก
+          cancelReason: row[19] || "",       // Col T: เหตุผลการยกเลิก
+          cancelledAt: row[20] || "",        // Col U: วันเวลาที่ยกเลิก
+          previousStatus: row[21] || ""      // Col V: สถานะก่อนยกเลิก
+        });
+      }
     }
-    
+
+    // เรียงลำดับจากใหม่ไปเก่าตาม Timestamp
+    history.sort(function(a, b) {
+      return (b._ts || 0) - (a._ts || 0);
+    });
+    for (var k = 0; k < history.length; k++) {
+      delete history[k]._ts;
+    }
+
     return ContentService.createTextOutput(JSON.stringify({
       status: 'success',
       data: history
@@ -123,7 +149,14 @@ function doPost(e) {
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName('Reports');
+    var targetSheetName = getTargetSheetName(data.company);
+    var sheet = ss.getSheetByName(targetSheetName);
+    if (!sheet) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "error",
+        message: "ไม่พบชีต " + targetSheetName + " ใน Google Sheets"
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
     
     var folder = DriveApp.getFolderById(FOLDER_ID);
     var reportId = data.reportId || "SR-" + new Date().getTime();
@@ -194,42 +227,43 @@ function doPost(e) {
 }
 
 // ==========================================
-// 3. handleCancelReport - ยกเลิกใบรายงานเดิมในชีต Reports
+// 3. handleCancelReport - ยกเลิกใบรายงานเดิม (ค้นหาทั้งชีต Reports และ SIS Growth)
 // ==========================================
 function handleCancelReport(data) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName('Reports');
-    if (!sheet) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'error',
-        message: 'ไม่พบชีต Reports ใน Google Sheets'
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    var values = sheet.getDataRange().getValues();
-    if (values.length < 2) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'error',
-        message: 'ยังไม่มีข้อมูลรายงานในชีต Reports'
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
     var targetId = String(data.reportId || '').trim();
+    var preferredSheet = getTargetSheetName(data.company);
+    var sheetNamesToSearch = preferredSheet === SHEET_SIS_GROWTH
+      ? [SHEET_SIS_GROWTH, SHEET_SIS_INTEGRATION]
+      : [SHEET_SIS_INTEGRATION, SHEET_SIS_GROWTH];
+
+    var sheet = null;
+    var values = null;
     var targetRowIndex = -1; // 0-based index
 
-    // ค้นหาแถวจาก Col B (index 1 = Report ID)
-    for (var i = 1; i < values.length; i++) {
-      if (String(values[i][1] || '').trim() === targetId) {
-        targetRowIndex = i;
-        break;
+    for (var s = 0; s < sheetNamesToSearch.length; s++) {
+      var candidateSheet = ss.getSheetByName(sheetNamesToSearch[s]);
+      if (!candidateSheet) continue;
+      var candidateValues = candidateSheet.getDataRange().getValues();
+      if (candidateValues.length < 2) continue;
+
+      // ค้นหาแถวจาก Col B (index 1 = Report ID)
+      for (var i = 1; i < candidateValues.length; i++) {
+        if (String(candidateValues[i][1] || '').trim() === targetId) {
+          sheet = candidateSheet;
+          values = candidateValues;
+          targetRowIndex = i;
+          break;
+        }
       }
+      if (targetRowIndex !== -1) break;
     }
 
-    if (targetRowIndex === -1) {
+    if (targetRowIndex === -1 || !sheet || !values) {
       return ContentService.createTextOutput(JSON.stringify({
         status: 'error',
-        message: 'ไม่พบใบรายงานรหัส ' + targetId + ' ในระบบ'
+        message: 'ไม่พบใบรายงานรหัส ' + targetId + ' ในระบบ (ทั้งชีต Reports และ SIS Growth)'
       })).setMimeType(ContentService.MimeType.JSON);
     }
 

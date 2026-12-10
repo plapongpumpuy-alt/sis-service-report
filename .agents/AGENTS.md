@@ -136,3 +136,7 @@ src/
 ## Recent Updates (v.2026.12.10.1200)
 1. **Multi-Company Selection:** Added a company selector (`company` field in `ServiceReportFormValues` and `COMPANY_OPTIONS` in `src/lib/config.ts`) at the top of Section 1 in `ServiceReportForm.tsx`, allowing technicians to choose between **SIS Integration Co., Ltd.** (`/company-header.png`) and **SIS Growth Co., Ltd.** (`/company-header-growth.jpg`).
 2. **Dynamic PDF Letterhead (`ReportDocument.tsx`):** Updated the PDF document header to dynamically render the selected company's letterhead image and width via `getCompanyOption(data.company)`, defaulting safely to SIS Integration for older records.
+
+## Recent Updates (v.2026.12.10.1415)
+1. **Company-Based Sheet Routing (`google-apps-script/cancel-report.gs`):** Updated Google Apps Script so reports with `company === 'sis-growth'` are saved to the `SIS Growth` tab, while `sis-integration` reports continue saving to `Reports`.
+2. **Unified History & Cancel Across Both Tabs:** `doGet?action=history` now reads and merges records from both `Reports` (tagged `sis-integration`) and `SIS Growth` (tagged `sis-growth`) sorted newest-first, so PDF previews on `/history`, `/summary`, and `/cancel` render the right company letterhead automatically; `handleCancelReport` searches and updates the matching row in whichever tab contains the `reportId`.
